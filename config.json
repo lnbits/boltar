@@ -1,0 +1,51 @@
+{
+  "name": "Boltar",
+  "id": "boltar",
+  "short_description": "Pay sats. Draw cards. Get a Bitcoin-flavored fortune.",
+  "tile": "/boltar/static/image/boltar.svg",
+  "version": "0.0.1",
+  "min_lnbits_version": "1.1.0",
+  "extension_type": "wasm",
+  "contributors": [
+    {
+      "name": "Tal",
+      "uri": "https://github.com/talvasconcelos",
+      "role": "Developer"
+    },
+    {
+      "name": "LNbits community",
+      "uri": "https://t.me/lnbits",
+      "role": "Community"
+    }
+  ],
+  "description_md": "https://raw.githubusercontent.com/lnbits/boltar/main/description.md",
+  "terms_and_conditions_md": "https://raw.githubusercontent.com/lnbits/boltar/main/toc.md",
+  "public_kv_keys": ["public_settings", "public_readings"],
+  "public_wasm_functions": [
+    "public_create_invoice",
+    "public_draw_reading",
+    "generate_id",
+    "noop"
+  ],
+  "payment_tags": ["boltar"],
+  "kv_schema": {},
+  "permissions": [
+    {
+      "id": "ext.db.read_write",
+      "label": "Access extension database",
+      "description": "Read and write Boltar settings and readings."
+    },
+    {
+      "id": "api.POST:/api/v1/payments",
+      "label": "Create invoices",
+      "description": "Create incoming Lightning invoices for tarot readings.",
+      "policy": {"payments_out": false}
+    },
+    {
+      "id": "ext.payments.watch",
+      "label": "Watch invoice payments",
+      "description": "Register a backend watcher for paid tarot readings."
+    }
+  ],
+  "license": "MIT"
+}

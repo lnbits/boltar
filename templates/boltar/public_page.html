@@ -1,0 +1,134 @@
+{% extends "public.html" %} {% block styles %}
+<link
+  rel="stylesheet"
+  href="{{ static_url_for('boltar/static', path='css/boltar.css') }}"
+/>
+{% endblock %} {% block page %}
+<div class="boltar-page row justify-center">
+  <div class="col-12 col-lg-10">
+    <q-card class="boltar-hero q-mb-md">
+      <q-card-section>
+        <div class="text-h4">Boltar</div>
+        <div class="text-subtitle1 q-mt-sm">
+          Pay sats. Draw cards. Get a Bitcoin-flavored fortune.
+        </div>
+      </q-card-section>
+    </q-card>
+
+    <q-card v-if="mode === 'new'" class="boltar-panel">
+      <q-card-section>
+        <div class="text-h6">Choose your spread</div>
+      </q-card-section>
+      <q-separator></q-separator>
+      <q-card-section>
+        <div class="row q-col-gutter-md">
+          <div
+            v-for="spread in spreads"
+            :key="spread.id"
+            class="col-12 col-md-4"
+          >
+            <q-card class="boltar-panel" :data-testid="`spread-${spread.id}`">
+              <q-card-section>
+                <div class="text-h6" v-text="spread.label"></div>
+                <div
+                  class="text-caption text-grey-5"
+                  v-text="spread.caption"
+                ></div>
+                <div
+                  class="text-h5 q-mt-md"
+                  v-text="`${priceFor(spread.id)} sats`"
+                ></div>
+              </q-card-section>
+              <q-card-actions align="right">
+                <q-btn
+                  color="primary"
+                  icon="bolt"
+                  label="Draw"
+                  :loading="creatingInvoice && activeSpread === spread.id"
+                  @click="createInvoice(spread.id)"
+                ></q-btn>
+              </q-card-actions>
+            </q-card>
+          </div>
+        </div>
+      </q-card-section>
+    </q-card>
+
+    <q-card v-else class="boltar-panel">
+      <q-card-section class="row items-center">
+        <div>
+          <div class="text-h6" v-text="readingTitle"></div>
+          <div class="text-caption text-grey-5" v-text="shareUrl"></div>
+        </div>
+        <q-space></q-space>
+        <q-btn
+          flat
+          color="grey-4"
+          icon="content_copy"
+          @click="copyShare"
+        ></q-btn>
+        <q-btn
+          flat
+          color="grey-4"
+          icon="ios_share"
+          @click="shareReading"
+        ></q-btn>
+        <q-btn flat color="grey-4" icon="image" @click="downloadPng"></q-btn>
+      </q-card-section>
+      <q-separator></q-separator>
+      <q-card-section>
+        <div v-if="reading" ref="shareCard" class="boltar-share-card">
+          <div class="text-h5 q-mb-md" v-text="readingTitle"></div>
+          <div class="boltar-card-grid">
+            <div
+              v-for="(card, index) in readingCards"
+              :key="`${card.index}-${index}`"
+              class="boltar-tarot-card"
+            >
+              <div>
+                <div class="boltar-card-position" v-text="card.position"></div>
+                <div class="boltar-card-mark" v-text="cardMark(card)"></div>
+                <div class="boltar-card-name" v-text="cardName(card)"></div>
+              </div>
+              <div class="boltar-card-meaning" v-text="cardMeaning(card)"></div>
+            </div>
+          </div>
+        </div>
+        <div v-else class="text-grey-5">Reading not found.</div>
+      </q-card-section>
+    </q-card>
+  </div>
+</div>
+
+<q-dialog v-model="showInvoice" position="top">
+  <q-card class="q-pa-lg lnbits__dialog-card boltar-panel">
+    <q-card-section>
+      <div v-if="invoice">
+        <lnbits-qrcode
+          :value="'lightning:' + invoice.payment_request.toUpperCase()"
+          :href="'lightning:' + invoice.payment_request"
+        ></lnbits-qrcode>
+        <div class="text-caption text-center q-mt-sm">
+          Waiting for payment confirmation...
+        </div>
+      </div>
+      <div v-else class="text-center">
+        <q-spinner-bars color="primary" size="2.55em"></q-spinner-bars>
+      </div>
+    </q-card-section>
+    <q-card-actions align="right">
+      <q-btn
+        flat
+        color="grey-4"
+        label="Close"
+        @click="showInvoice = false"
+      ></q-btn>
+    </q-card-actions>
+  </q-card>
+</q-dialog>
+{% endblock %} {% block scripts %}
+<script>
+  window.BOLTAR_PAGE_KEY = {{ key | tojson | safe }}
+</script>
+<script src="{{ static_url_for('boltar/static', path='js/public.js') }}"></script>
+{% endblock %}

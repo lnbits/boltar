@@ -1,0 +1,5 @@
+# Boltar
+
+Boltar is a playful Lightning tarot reader for LNbits.
+
+Visitors pay a small amount of sats, then receive a deterministic tarot spread generated from the Lightning payment hash.

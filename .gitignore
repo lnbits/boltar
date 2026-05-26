@@ -1,0 +1,9 @@
+.coverage
+coverage.xml
+data/
+tests/data/
+tests/__pycache__/
+__pycache__/
+test-results/
+playwright-report/
+node_modules/

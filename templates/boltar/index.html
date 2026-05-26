@@ -1,0 +1,150 @@
+{% extends "base.html" %} {% from "macros.jinja" import window_vars with context
+%} {% block styles %}
+<link
+  rel="stylesheet"
+  href="{{ static_url_for('boltar/static', path='css/boltar.css') }}"
+/>
+{% endblock %} {% block scripts %} {{ window_vars(user) }}
+<script src="{{ static_url_for('boltar/static', path='js/index.js') }}"></script>
+{% endblock %} {% block page %}
+<div class="boltar-page">
+  <div class="row q-col-gutter-md">
+    <div class="col-12">
+      <q-card class="boltar-hero">
+        <q-card-section>
+          <div class="text-h4">Boltar</div>
+          <div class="text-subtitle1 q-mt-sm">
+            Pay sats. Draw cards. Get a Bitcoin-flavored fortune.
+          </div>
+          <div class="q-mt-md">
+            <q-btn
+              color="primary"
+              icon="open_in_new"
+              label="Open public reader"
+              :href="publicUrl"
+              target="_blank"
+            ></q-btn>
+          </div>
+        </q-card-section>
+      </q-card>
+    </div>
+
+    <div class="col-12 col-lg-5">
+      <q-card class="boltar-panel">
+        <q-card-section>
+          <div class="text-h6">Settings</div>
+        </q-card-section>
+        <q-separator></q-separator>
+        <q-card-section>
+          <q-select
+            dense
+            filled
+            emit-value
+            map-options
+            v-model="settings.wallet_id"
+            :options="walletOptions"
+            label="Revenue wallet"
+          ></q-select>
+          <div class="row q-col-gutter-sm q-mt-sm">
+            <div class="col-12 col-sm-4">
+              <q-input
+                dense
+                filled
+                type="number"
+                min="1"
+                v-model.number="settings.price_one"
+                label="One card"
+                suffix="sats"
+              ></q-input>
+            </div>
+            <div class="col-12 col-sm-4">
+              <q-input
+                dense
+                filled
+                type="number"
+                min="1"
+                v-model.number="settings.price_three"
+                label="Three cards"
+                suffix="sats"
+              ></q-input>
+            </div>
+            <div class="col-12 col-sm-4">
+              <q-input
+                dense
+                filled
+                type="number"
+                min="1"
+                v-model.number="settings.price_celtic"
+                label="Celtic"
+                suffix="sats"
+              ></q-input>
+            </div>
+          </div>
+          <q-toggle
+            v-model="settings.reversed_enabled"
+            label="Allow reversed cards"
+            color="primary"
+            class="q-mt-md"
+          ></q-toggle>
+        </q-card-section>
+        <q-card-actions align="right">
+          <q-btn
+            color="primary"
+            icon="save"
+            label="Save"
+            :loading="saving"
+            :disable="!canSave"
+            @click="saveSettings"
+          ></q-btn>
+        </q-card-actions>
+      </q-card>
+    </div>
+
+    <div class="col-12 col-lg-7">
+      <q-card class="boltar-panel">
+        <q-card-section class="row items-center">
+          <div class="text-h6">Recent readings</div>
+          <q-space></q-space>
+          <q-btn
+            flat
+            color="grey-4"
+            icon="refresh"
+            label="Reload"
+            @click="loadAll"
+          ></q-btn>
+        </q-card-section>
+        <q-separator></q-separator>
+        <q-card-section>
+          <q-table
+            flat
+            dense
+            row-key="id"
+            :rows="readings"
+            :columns="readingColumns"
+            :loading="loading"
+            no-data-label="No paid readings yet"
+          >
+            <template v-slot:body-cell-spread="props">
+              <q-td
+                :props="props"
+                v-text="spreadLabel(props.row.spread)"
+              ></q-td>
+            </template>
+            <template v-slot:body-cell-share="props">
+              <q-td :props="props" class="text-right">
+                <q-btn
+                  flat
+                  color="primary"
+                  icon="open_in_new"
+                  :href="readingUrl(props.row)"
+                  target="_blank"
+                ></q-btn>
+              </q-td>
+            </template>
+          </q-table>
+        </q-card-section>
+      </q-card>
+    </div>
+  </div>
+</div>
+{% endblock %}

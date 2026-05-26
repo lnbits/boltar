@@ -1,0 +1,98 @@
+.boltar-page {
+  color: #f7ead0;
+}
+
+.boltar-hero {
+  min-height: 190px;
+  border-radius: 8px;
+  background:
+    radial-gradient(
+      circle at 20% 20%,
+      rgba(242, 193, 78, 0.24),
+      transparent 28%
+    ),
+    linear-gradient(135deg, #101322 0%, #27193a 54%, #3d240d 100%);
+  border: 1px solid rgba(242, 193, 78, 0.28);
+}
+
+.boltar-panel {
+  background: #151827;
+  border: 1px solid rgba(242, 193, 78, 0.16);
+}
+
+.boltar-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(148px, 1fr));
+  gap: 16px;
+}
+
+.boltar-tarot-card {
+  min-height: 232px;
+  border-radius: 8px;
+  padding: 14px;
+  background:
+    linear-gradient(160deg, rgba(248, 226, 163, 0.12), transparent 38%),
+    linear-gradient(145deg, #181428, #30253d 55%, #1b1d28);
+  border: 2px solid #d7aa45;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.34);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transform-style: preserve-3d;
+  animation: boltarFlip 520ms ease both;
+}
+
+.boltar-card-mark {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  margin: 8px auto 12px;
+  color: #17110b;
+  background: #f2c14e;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.boltar-card-name {
+  font-size: 17px;
+  font-weight: 700;
+  text-align: center;
+  line-height: 1.2;
+}
+
+.boltar-card-position {
+  color: #f2c14e;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0;
+  text-align: center;
+}
+
+.boltar-card-meaning {
+  color: #d8cdb8;
+  font-size: 13px;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.boltar-share-card {
+  background: #111420;
+  color: #f7ead0;
+  border-radius: 8px;
+  padding: 22px;
+  width: 900px;
+  max-width: 100%;
+}
+
+@keyframes boltarFlip {
+  from {
+    opacity: 0;
+    transform: rotateY(80deg) translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: rotateY(0deg) translateY(0);
+  }
+}
