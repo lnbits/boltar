@@ -360,7 +360,7 @@ window.app = Vue.createApp({
         'The spread is open; the oracle is listening.',
         'The cards are dealt, and the path begins to glow.'
       ]
-      return lines[this.aiSeedIndex(lines.length, 'open')]
+      return lines[this.aiSeedIndex(lines.length, 'open')] + '\n\n'
     },
     aiClosingLine() {
       const lines = [
@@ -384,40 +384,25 @@ window.app = Vue.createApp({
         'Style hint: warm, sly, and a little mystical.',
         'Style hint: playful oracle, grounded in the card meaning.',
         'Style hint: gentle fortune-teller with one Bitcoin wink.',
-        'Style hint: vivid tarot first, Lightning metaphor second.'
+        'Style hint: vivid tarot first, Lightning metaphor second.',
+        'Style hint: clear and entertaining, with a touch of Bitcoin OG degenerate humor.'
       ]
       return snippets[this.aiSeedIndex(snippets.length, 'style')]
     },
     aiMaxTokensPerCard() {
-      return 45
+      return 140
     },
     cleanAiCardText(text) {
       const cleaned = text
         .replace(/^[\s"'*-]*(card\s+\d+[^:]*:|past:|present:|future:)/i, '')
-        .replace(/\bI'm\b/gi, 'you are')
-        .replace(/\bI've\b/gi, 'you have')
-        .replace(/\bmy\b/gi, 'your')
-        .replace(/\bmine\b/gi, 'yours')
-        .replace(/\b(me|I)\b/gi, 'you')
-        .replace(
-          /\b(investments?|investment strategy|financial future|market strategy|cryptocurrency market)\b/gi,
-          'path'
-        )
         .replace(/\s+/g, ' ')
         .trim()
       const sentences = cleaned
         .split(/(?<=[.!?])\s+/)
         .map(sentence => sentence.trim())
-        .filter(Boolean)
-      const unique = []
-      for (const sentence of sentences) {
-        const key = sentence.toLowerCase().replace(/[^a-z0-9]+/g, ' ')
-        if (!unique.some(item => item.key === key)) {
-          unique.push({key, sentence})
-        }
-        if (unique.length >= 2) break
-      }
-      return unique.map(item => item.sentence).join(' ')
+        .filter(sentence => /[.!?]$/.test(sentence))
+      if (sentences.length) return sentences.slice(0, 2).join(' ')
+      return cleaned ? `${cleaned.replace(/[.,;:—-]+$/, '')}.` : ''
     },
     async generateAiReading(cacheKey) {
       if (!(await this.webLlmAvailable())) {
@@ -433,16 +418,15 @@ window.app = Vue.createApp({
             'You are Boltar, a playful tarot reader for a Bitcoin Lightning app.',
             'Interpret the tarot card meaning first. The reading must make sense as tarot.',
             'Write to the visitor as "you"; never write as "I", "me", or "my".',
-            'Do not mention investments, trading, markets, financial future, or portfolio strategy.',
-            'Add at most one subtle Bitcoin or Lightning image if it fits naturally.',
+            'Add some subtle Bitcoin or Lightning image if it fits naturally.',
             'Avoid forced jargon. Do not overuse sats, mempools, channels, or hodling.',
             'Write exactly one short sentence for the current card.',
+            'End with a complete sentence and a period.',
             'Do not quote the card meaning directly.',
             'No headings, bullets, or meta-commentary.',
+            'Do not explain that you are writing a reading.',
             this.aiStyleSnippet(),
-            'Be witty and entertaining, but clear.',
-            'Each card is a small piece of the story; the full reading is the whole picture, not just the sum of the parts.',
-            'Use paragraph breaks if the reading is more than one sentence long, but do not break up single sentences with paragraph breaks.'
+            'Be witty and entertaining, but clear.'
           ].join(' ')
         }
         let fullText = this.aiOpeningLine()
@@ -459,7 +443,7 @@ window.app = Vue.createApp({
                 content: this.buildCardPrompt(card, i, this.readingCards.length)
               }
             ],
-            temperature: 0.55,
+            temperature: 0.65,
             max_tokens: this.aiMaxTokensPerCard(),
             stream: true
           })
@@ -469,11 +453,11 @@ window.app = Vue.createApp({
             cardText += delta
           }
           cardText = this.cleanAiCardText(cardText)
-          fullText = `${fullText} ${cardText}`.trim()
+          fullText = `${fullText} ${cardText}\n\n`
           this.aiReading = fullText
         }
 
-        this.aiReading = `${fullText} ${this.aiClosingLine()}`.trim()
+        this.aiReading = `${fullText}\n\n${this.aiClosingLine()}\n\n`.trim()
         this.aiProgress = ''
         this.aiStatus = this.aiReading ? 'ready' : 'unavailable'
         this.setAiCache(cacheKey, this.aiReading)
