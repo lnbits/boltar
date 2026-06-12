@@ -390,7 +390,7 @@ window.app = Vue.createApp({
       return snippets[this.aiSeedIndex(snippets.length, 'style')]
     },
     aiMaxTokensPerCard() {
-      return 140
+      return 80
     },
     cleanAiCardText(text) {
       const cleaned = text
