@@ -41,6 +41,10 @@ Boltar gives creators and communities a playful pay-per-reading flow:
 - Instantly receive a tarot reading
 
 Every draw is deterministic and based on payment data, so the same paid reading key always resolves to the same spread output.
+Card data and artwork are served from the extension itself. WebLLM
+interpretations are enabled by default and run in the visitor's browser when
+supported; if module or model loading is blocked or unavailable, Boltar sends the
+deterministic reading.
 
 ## Features
 
@@ -50,6 +54,8 @@ Every draw is deterministic and based on payment data, so the same paid reading 
 - **Optional reversed cards** — toggle reversed meaning on/off
 - **Public share links** — every paid reading gets a shareable URL
 - **WASM-native logic** — invoice + draw flow runs via the LNbits WASM host
+- **Local card artwork** — full 78-card deck bundled with the extension
+- **Browser AI first** — WebLLM interpretations are attempted in capable browsers and fall back to deterministic text
 
 ## Usage
 
@@ -61,8 +67,9 @@ Every draw is deterministic and based on payment data, so the same paid reading 
    - Three cards
    - Celtic cross
 5. Optionally toggle **Allow reversed cards**.
-6. Click **Save**.
-7. Click **Open public reader** and share that URL.
+6. Optionally disable **Try browser WebLLM interpretations**.
+7. Click **Save**.
+8. Click **Open public reader** and share that URL.
 
 On the public page:
 
@@ -103,6 +110,23 @@ Boltar requests narrow permissions for invoice and reading flow:
 - `ext.db.read_write` — store settings and reading data
 - `api.POST:/api/v1/payments` (`payments_out: false`) — create incoming invoices only
 - `ext.payments.watch` — detect when reading invoices are paid
+
+## WebLLM
+
+WebLLM is enabled by default. Boltar attempts to load the pinned
+`@mlc-ai/web-llm` browser module and model artifacts in supported browsers, then
+falls back to deterministic text on any loading or generation error. This never
+changes the paid reading payload, share URL, or deterministic card text.
+Deployments that require fully same-origin AI assets should vendor the WebLLM
+runtime and model files or disable this option.
+
+## Card Artwork Credits
+
+Tarot card images are adapted from Luciella Elisabeth Scarlett's Rider Waite
+Smith Tarot Cards (CC0), via
+[`geraldfingburke/plateau-tarot-api`](https://github.com/geraldfingburke/plateau-tarot-api)
+(Unlicense). Card details in that source were prepared by Josh Petty at BrainJar
+Games.
 
 ## Terms
 

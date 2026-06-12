@@ -1,127 +1,12 @@
 const EXT_ID = 'boltar'
 const pageKey = window.BOLTAR_PAGE_KEY || 'new'
-
-const CARD_NAMES = [
-  'The Fool',
-  'The Magician',
-  'The High Priestess',
-  'The Empress',
-  'The Emperor',
-  'The Hierophant',
-  'The Lovers',
-  'The Chariot',
-  'Strength',
-  'The Hermit',
-  'Wheel of Fortune',
-  'Justice',
-  'The Hanged Man',
-  'Death',
-  'Temperance',
-  'The Devil',
-  'The Tower',
-  'The Star',
-  'The Moon',
-  'The Sun',
-  'Judgement',
-  'The World',
-  'Ace of Wands',
-  'Two of Wands',
-  'Three of Wands',
-  'Four of Wands',
-  'Five of Wands',
-  'Six of Wands',
-  'Seven of Wands',
-  'Eight of Wands',
-  'Nine of Wands',
-  'Ten of Wands',
-  'Page of Wands',
-  'Knight of Wands',
-  'Queen of Wands',
-  'King of Wands',
-  'Ace of Cups',
-  'Two of Cups',
-  'Three of Cups',
-  'Four of Cups',
-  'Five of Cups',
-  'Six of Cups',
-  'Seven of Cups',
-  'Eight of Cups',
-  'Nine of Cups',
-  'Ten of Cups',
-  'Page of Cups',
-  'Knight of Cups',
-  'Queen of Cups',
-  'King of Cups',
-  'Ace of Swords',
-  'Two of Swords',
-  'Three of Swords',
-  'Four of Swords',
-  'Five of Swords',
-  'Six of Swords',
-  'Seven of Swords',
-  'Eight of Swords',
-  'Nine of Swords',
-  'Ten of Swords',
-  'Page of Swords',
-  'Knight of Swords',
-  'Queen of Swords',
-  'King of Swords',
-  'Ace of Pentacles',
-  'Two of Pentacles',
-  'Three of Pentacles',
-  'Four of Pentacles',
-  'Five of Pentacles',
-  'Six of Pentacles',
-  'Seven of Pentacles',
-  'Eight of Pentacles',
-  'Nine of Pentacles',
-  'Ten of Pentacles',
-  'Page of Pentacles',
-  'Knight of Pentacles',
-  'Queen of Pentacles',
-  'King of Pentacles'
-]
-
-const MAJOR_FLAVOR = [
-  'Start small, but keep your keys close.',
-  'You already have the tools; sign with intent.',
-  'Trust the quiet signal beneath the noise.',
-  'Abundance grows where patience compounds.',
-  'Set policy before volatility sets it for you.',
-  'Old wisdom still verifies on-chain.',
-  'Choose the path you can hold through fees.',
-  'Momentum favors disciplined routing.',
-  'Soft hands, strong custody.',
-  'Step back and verify the address.',
-  'Cycles turn; stack through them.',
-  'Balance every promise against proof.',
-  'Pause before broadcasting.',
-  'One channel closes; another opens.',
-  'Rebalance before force becomes panic.',
-  'Beware yield with hidden trust.',
-  'Leverage falls faster than it rises.',
-  'Hope is good; backups are better.',
-  'Not every shadow is a threat.',
-  'Clarity arrives like a confirmed block.',
-  'Reckoning brings cleaner state.',
-  'Integration: many paths, one settlement.'
-]
+const BOLTAR_WEBLLM_MODEL = 'Llama-3.2-1B-Instruct-q4f16_1-MLC'
+const BOLTAR_WEBLLM_VERSION = '0.2.84'
+const BOLTAR_AI_PROMPT_VERSION = 'v10'
+const BOLTAR_WEBLLM_CDN = `https://esm.run/@mlc-ai/web-llm@${BOLTAR_WEBLLM_VERSION}`
 
 function cardInfo(index) {
-  const name = CARD_NAMES[index] || 'Unknown Card'
-  if (index < 22) {
-    return {
-      name,
-      upright: MAJOR_FLAVOR[index],
-      reversed: `The signal is delayed: ${MAJOR_FLAVOR[index].toLowerCase()}`
-    }
-  }
-  const suit = name.split(' of ')[1] || 'Arcana'
-  return {
-    name,
-    upright: `${suit} points toward steady sats, cleaner tradeoffs, and fewer trusted shortcuts.`,
-    reversed: `${suit} asks you to slow down, reduce exposure, and verify before you commit.`
-  }
+  return window.BoltarDeck.card(index)
 }
 
 window.app = Vue.createApp({
@@ -134,10 +19,14 @@ window.app = Vue.createApp({
         price_one: 21,
         price_three: 63,
         price_celtic: 210,
-        reversed_enabled: true
+        reversed_enabled: true,
+        ai_enabled: true
       },
       readings: [],
       reading: null,
+      aiReading: '',
+      aiStatus: 'idle',
+      aiProgress: '',
       showInvoice: false,
       invoice: null,
       invoiceWs: null,
@@ -164,6 +53,9 @@ window.app = Vue.createApp({
       if (!this.reading) return window.location.href
       return `${window.location.origin}/${EXT_ID}/public/${this.reading.payment_hash}`
     },
+    newReadingUrl() {
+      return `${window.location.origin}/${EXT_ID}/public/new`
+    },
     readingTitle() {
       if (!this.reading) return 'Boltar reading'
       const spread = this.spreads.find(s => s.id === this.reading.spread)
@@ -173,6 +65,38 @@ window.app = Vue.createApp({
       return this.reading && Array.isArray(this.reading.cards)
         ? this.reading.cards
         : []
+    },
+    deterministicReadings() {
+      return this.readingCards.map(card => ({
+        position: card.position,
+        card: this.cardName(card),
+        meaning: this.cardMeaning(card)
+      }))
+    },
+    aiParagraphs() {
+      return this.aiReading
+        .split(/\n+/)
+        .map(text => text.trim())
+        .filter(Boolean)
+    },
+    showDeterministicReading() {
+      return (
+        !this.settings.ai_enabled ||
+        this.aiStatus === 'unavailable' ||
+        this.aiStatus === 'idle'
+      )
+    },
+    aiLoadingText() {
+      return (
+        this.aiProgress || 'Boltar is consulting the local browser oracle...'
+      )
+    },
+    aiBadge() {
+      if (!this.settings.ai_enabled) return 'Deterministic'
+      if (this.aiStatus === 'ready') return 'WebLLM'
+      if (this.aiStatus === 'loading') return 'WebLLM loading'
+      if (this.aiStatus === 'unavailable') return 'Deterministic'
+      return 'Deterministic'
     }
   },
   methods: {
@@ -201,7 +125,8 @@ window.app = Vue.createApp({
           price_one: Number(settings.price_one || 21),
           price_three: Number(settings.price_three || 63),
           price_celtic: Number(settings.price_celtic || 210),
-          reversed_enabled: settings.reversed_enabled !== false
+          reversed_enabled: settings.reversed_enabled !== false,
+          ai_enabled: settings.ai_enabled !== false
         }
       }
       const readings = this.parseJsonValue(readingsValue, [])
@@ -211,6 +136,7 @@ window.app = Vue.createApp({
           this.readings.find(
             r => r.payment_hash === pageKey || r.id === pageKey
           ) || null
+        this.prepareInterpretation()
       }
     },
     priceFor(spread) {
@@ -324,6 +250,7 @@ window.app = Vue.createApp({
       this.mode = 'view'
       this.showInvoice = false
       window.history.replaceState({}, '', `/${EXT_ID}/public/${paymentHash}`)
+      this.prepareInterpretation()
       Quasar.Notify.create({
         type: 'positive',
         message: 'The cards are revealed'
@@ -338,8 +265,224 @@ window.app = Vue.createApp({
       return card.reversed ? info.reversed : info.upright
     },
     cardMark(card) {
-      const name = CARD_NAMES[Number(card.index)] || '?'
+      const name = cardInfo(Number(card.index)).name || '?'
       return name.slice(0, 1)
+    },
+    cardImage(card) {
+      return cardInfo(Number(card.index)).imageUrl
+    },
+    aiCacheKey() {
+      if (!this.reading) return null
+      const signature = this.readingCards
+        .map(card => `${card.position}:${card.index}:${card.reversed}`)
+        .join('|')
+      return [
+        'boltar:ai',
+        BOLTAR_WEBLLM_MODEL,
+        BOLTAR_AI_PROMPT_VERSION,
+        this.reading.payment_hash || this.reading.id,
+        signature
+      ].join(':')
+    },
+    getAiCache(cacheKey) {
+      try {
+        return cacheKey ? window.localStorage.getItem(cacheKey) : null
+      } catch {
+        return null
+      }
+    },
+    setAiCache(cacheKey, value) {
+      try {
+        if (cacheKey && value) window.localStorage.setItem(cacheKey, value)
+      } catch {}
+    },
+    async prepareInterpretation() {
+      this.aiReading = ''
+      this.aiStatus = 'idle'
+      this.aiProgress = ''
+      if (!this.reading || !this.settings.ai_enabled) return
+      this.aiStatus = 'loading'
+      this.aiProgress = 'Preparing browser reader...'
+      const cacheKey = this.aiCacheKey()
+      if (cacheKey) {
+        const cached = this.getAiCache(cacheKey)
+        if (cached) {
+          this.aiReading = cached
+          this.aiStatus = 'ready'
+          return
+        }
+      }
+      await this.generateAiReading(cacheKey)
+    },
+    async webLlmAvailable() {
+      if (
+        !window.isSecureContext ||
+        !('gpu' in navigator) ||
+        typeof WebAssembly === 'undefined'
+      ) {
+        return false
+      }
+      try {
+        return Boolean(await navigator.gpu.requestAdapter())
+      } catch {
+        return false
+      }
+    },
+    async webLlmEngine() {
+      if (!this._webLlmEnginePromise) {
+        this._webLlmEnginePromise = import(BOLTAR_WEBLLM_CDN).then(webllm => {
+          const appConfig = {
+            ...webllm.prebuiltAppConfig,
+            cacheBackend: 'indexeddb'
+          }
+          return webllm.CreateMLCEngine(BOLTAR_WEBLLM_MODEL, {
+            appConfig,
+            initProgressCallback: report => {
+              this.aiProgress = report?.text || ''
+            }
+          })
+        })
+      }
+      return this._webLlmEnginePromise
+    },
+    aiSeedIndex(count, salt = '') {
+      const seed = String(this.reading?.payment_hash || this.reading?.id || '')
+      let hash = 0
+      for (const char of `${seed}:${salt}`) {
+        hash = (hash * 31 + char.charCodeAt(0)) >>> 0
+      }
+      return count ? hash % count : 0
+    },
+    aiOpeningLine() {
+      const lines = [
+        "Let's see what the cards are whispering.",
+        'Boltar turns the cards and checks the signal.',
+        'The spread is open; the oracle is listening.',
+        'The cards are dealt, and the path begins to glow.'
+      ]
+      return lines[this.aiSeedIndex(lines.length, 'open')]
+    },
+    aiClosingLine() {
+      const lines = [
+        'That is the shape of the spread; take the signal lightly and carry it gently.',
+        'The reading settles there: a little mystery, a little signal, and one wink from the chain.',
+        'So says Boltar: not a command, just a small candle in the mempool fog.',
+        'The cards have spoken softly; let the useful part confirm in its own time.'
+      ]
+      return lines[this.aiSeedIndex(lines.length, 'close')]
+    },
+    buildCardPrompt(card, index, total) {
+      return [
+        `Card ${index + 1} of ${total}. Position: ${card.position}.`,
+        `Card: ${this.cardName(card)}.`,
+        `Meaning: ${this.cardMeaning(card)}.`
+      ].join('\n')
+    },
+    aiStyleSnippet() {
+      const seed = String(this.reading?.payment_hash || this.reading?.id || '')
+      const snippets = [
+        'Style hint: warm, sly, and a little mystical.',
+        'Style hint: playful oracle, grounded in the card meaning.',
+        'Style hint: gentle fortune-teller with one Bitcoin wink.',
+        'Style hint: vivid tarot first, Lightning metaphor second.'
+      ]
+      return snippets[this.aiSeedIndex(snippets.length, 'style')]
+    },
+    aiMaxTokensPerCard() {
+      return 45
+    },
+    cleanAiCardText(text) {
+      const cleaned = text
+        .replace(/^[\s"'*-]*(card\s+\d+[^:]*:|past:|present:|future:)/i, '')
+        .replace(/\bI'm\b/gi, 'you are')
+        .replace(/\bI've\b/gi, 'you have')
+        .replace(/\bmy\b/gi, 'your')
+        .replace(/\bmine\b/gi, 'yours')
+        .replace(/\b(me|I)\b/gi, 'you')
+        .replace(
+          /\b(investments?|investment strategy|financial future|market strategy|cryptocurrency market)\b/gi,
+          'path'
+        )
+        .replace(/\s+/g, ' ')
+        .trim()
+      const sentences = cleaned
+        .split(/(?<=[.!?])\s+/)
+        .map(sentence => sentence.trim())
+        .filter(Boolean)
+      const unique = []
+      for (const sentence of sentences) {
+        const key = sentence.toLowerCase().replace(/[^a-z0-9]+/g, ' ')
+        if (!unique.some(item => item.key === key)) {
+          unique.push({key, sentence})
+        }
+        if (unique.length >= 2) break
+      }
+      return unique.map(item => item.sentence).join(' ')
+    },
+    async generateAiReading(cacheKey) {
+      if (!(await this.webLlmAvailable())) {
+        this.aiStatus = 'unavailable'
+        return
+      }
+      this.aiStatus = 'loading'
+      try {
+        const engine = await this.webLlmEngine()
+        const systemMsg = {
+          role: 'system',
+          content: [
+            'You are Boltar, a playful tarot reader for a Bitcoin Lightning app.',
+            'Interpret the tarot card meaning first. The reading must make sense as tarot.',
+            'Write to the visitor as "you"; never write as "I", "me", or "my".',
+            'Do not mention investments, trading, markets, financial future, or portfolio strategy.',
+            'Add at most one subtle Bitcoin or Lightning image if it fits naturally.',
+            'Avoid forced jargon. Do not overuse sats, mempools, channels, or hodling.',
+            'Write exactly one short sentence for the current card.',
+            'Do not quote the card meaning directly.',
+            'No headings, bullets, or meta-commentary.',
+            this.aiStyleSnippet(),
+            'Be witty and entertaining, but clear.',
+            'Each card is a small piece of the story; the full reading is the whole picture, not just the sum of the parts.',
+            'Use paragraph breaks if the reading is more than one sentence long, but do not break up single sentences with paragraph breaks.'
+          ].join(' ')
+        }
+        let fullText = this.aiOpeningLine()
+        this.aiReading = fullText
+
+        for (let i = 0; i < this.readingCards.length; i++) {
+          this.aiProgress = `Reading card ${i + 1} of ${this.readingCards.length}...`
+          const card = this.readingCards[i]
+          const chunks = await engine.chat.completions.create({
+            messages: [
+              systemMsg,
+              {
+                role: 'user',
+                content: this.buildCardPrompt(card, i, this.readingCards.length)
+              }
+            ],
+            temperature: 0.55,
+            max_tokens: this.aiMaxTokensPerCard(),
+            stream: true
+          })
+          let cardText = ''
+          for await (const chunk of chunks) {
+            const delta = chunk.choices?.[0]?.delta?.content || ''
+            cardText += delta
+          }
+          cardText = this.cleanAiCardText(cardText)
+          fullText = `${fullText} ${cardText}`.trim()
+          this.aiReading = fullText
+        }
+
+        this.aiReading = `${fullText} ${this.aiClosingLine()}`.trim()
+        this.aiProgress = ''
+        this.aiStatus = this.aiReading ? 'ready' : 'unavailable'
+        this.setAiCache(cacheKey, this.aiReading)
+      } catch {
+        this.aiReading = ''
+        this.aiProgress = ''
+        this.aiStatus = 'unavailable'
+        this._webLlmEnginePromise = null
+      }
     },
     async copyShare() {
       try {
@@ -360,12 +503,62 @@ window.app = Vue.createApp({
         await this.copyShare()
       }
     },
-    downloadPng() {
+    loadCardImage(src) {
+      return new Promise(resolve => {
+        const image = new Image()
+        image.onload = () => resolve(image)
+        image.onerror = () => resolve(null)
+        image.src = src
+      })
+    },
+    pngReadingText() {
+      if (this.aiReading) return `${this.aiReading}\n\nFor entertainment only.`
+      const lines = this.deterministicReadings.map(item => {
+        return `${item.position} - ${item.card}: ${item.meaning}`
+      })
+      lines.push('For entertainment only.')
+      return lines.join('\n')
+    },
+    wrapCanvasText(ctx, text, maxWidth) {
+      const lines = []
+      text.split('\n').forEach(paragraph => {
+        const words = paragraph.split(/\s+/).filter(Boolean)
+        if (!words.length) {
+          lines.push('')
+          return
+        }
+        let line = ''
+        words.forEach(word => {
+          const testLine = line ? `${line} ${word}` : word
+          if (ctx.measureText(testLine).width > maxWidth && line) {
+            lines.push(line)
+            line = word
+          } else {
+            line = testLine
+          }
+        })
+        if (line) lines.push(line)
+      })
+      return lines
+    },
+    async downloadPng() {
       if (!this.reading) return
+      const cards = this.readingCards.slice(0, 10)
       const canvas = document.createElement('canvas')
       canvas.width = 1200
-      canvas.height = 630
       const ctx = canvas.getContext('2d')
+      const readingText = this.pngReadingText()
+      ctx.font = '23px sans-serif'
+      const readingLines = this.wrapCanvasText(ctx, readingText, 1090)
+      const cardRows = Math.ceil(cards.length / 5)
+      const cardTop = 160
+      const cardRowHeight = 215
+      const readingTop = cardTop + cardRows * cardRowHeight + 42
+      const readingLineHeight = 31
+      canvas.height = Math.max(
+        760,
+        readingTop + 54 + readingLines.length * readingLineHeight + 58
+      )
       ctx.fillStyle = '#111420'
       ctx.fillRect(0, 0, canvas.width, canvas.height)
       ctx.fillStyle = '#f2c14e'
@@ -378,7 +571,9 @@ window.app = Vue.createApp({
         48,
         112
       )
-      const cards = this.readingCards.slice(0, 10)
+      const images = await Promise.all(
+        cards.map(card => this.loadCardImage(this.cardImage(card)))
+      )
       cards.forEach((card, i) => {
         const x = 48 + (i % 5) * 220
         const y = 160 + Math.floor(i / 5) * 215
@@ -387,13 +582,33 @@ window.app = Vue.createApp({
         ctx.strokeStyle = '#d7aa45'
         ctx.lineWidth = 4
         ctx.strokeRect(x, y, 170, 180)
+        const image = images[i]
+        if (image) {
+          ctx.save()
+          if (card.reversed) {
+            ctx.translate(x + 85, y + 95)
+            ctx.rotate(Math.PI)
+            ctx.drawImage(image, -45, -65, 90, 130)
+          } else {
+            ctx.drawImage(image, x + 40, y + 30, 90, 130)
+          }
+          ctx.restore()
+        }
         ctx.fillStyle = '#f2c14e'
-        ctx.font = '16px sans-serif'
-        ctx.fillText(card.position, x + 14, y + 32)
+        ctx.font = '14px sans-serif'
+        ctx.fillText(card.position, x + 14, y + 24)
         ctx.fillStyle = '#f7ead0'
-        ctx.font = 'bold 19px sans-serif'
+        ctx.font = 'bold 17px sans-serif'
         const name = this.cardName(card)
-        ctx.fillText(name.slice(0, 18), x + 14, y + 92)
+        ctx.fillText(name.slice(0, 18), x + 14, y + 172)
+      })
+      ctx.fillStyle = '#f2c14e'
+      ctx.font = 'bold 30px sans-serif'
+      ctx.fillText('Interpretation', 48, readingTop)
+      ctx.fillStyle = '#f7ead0'
+      ctx.font = '23px sans-serif'
+      readingLines.forEach((line, index) => {
+        ctx.fillText(line, 48, readingTop + 46 + index * readingLineHeight)
       })
       const link = document.createElement('a')
       link.download = 'boltar-reading.png'

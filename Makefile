@@ -38,6 +38,7 @@ checkeditorconfig:
 
 test:
 	cargo test --manifest-path wasm/rust-example/Cargo.toml
+	node --check static/js/deck.js
 	node --check static/js/index.js
 	node --check static/js/public.js
 	LNBITS_DATA_FOLDER="./tests/data" uv run pytest tests

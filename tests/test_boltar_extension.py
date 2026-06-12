@@ -41,7 +41,7 @@ def test_config_is_wasm_extension_with_narrow_permissions():
 
 @pytest.mark.parametrize(
     "relative_path",
-    ["static/js/index.js", "static/js/public.js"],
+    ["static/js/deck.js", "static/js/index.js", "static/js/public.js"],
 )
 def test_javascript_files_parse(relative_path):
     subprocess.run(
@@ -49,6 +49,43 @@ def test_javascript_files_parse(relative_path):
         cwd=EXT_DIR,
         check=True,
     )
+
+
+def test_tarot_card_assets_are_bundled():
+    expected = {
+        "00-TheFool.jpg",
+        "01-TheMagician.jpg",
+        "02-TheHighPriestess.jpg",
+        "03-TheEmpress.jpg",
+        "04-TheEmperor.jpg",
+        "05-TheHierophant.jpg",
+        "06-TheLovers.jpg",
+        "07-TheChariot.jpg",
+        "08-Strength.jpg",
+        "09-TheHermit.jpg",
+        "10-WheelOfFortune.jpg",
+        "11-Justice.jpg",
+        "12-TheHangedMan.jpg",
+        "13-Death.jpg",
+        "14-Temperance.jpg",
+        "15-TheDevil.jpg",
+        "16-TheTower.jpg",
+        "17-TheStar.jpg",
+        "18-TheMoon.jpg",
+        "19-TheSun.jpg",
+        "20-Judgement.jpg",
+        "21-TheWorld.jpg",
+        "CardBacks.jpg",
+        *{f"Wands{i:02}.jpg" for i in range(1, 15)},
+        *{f"Cups{i:02}.jpg" for i in range(1, 15)},
+        *{f"Swords{i:02}.jpg" for i in range(1, 15)},
+        *{f"Pentacles{i:02}.jpg" for i in range(1, 15)},
+    }
+    assets = {
+        path.name for path in (EXT_DIR / "static" / "image" / "cards").glob("*.jpg")
+    }
+
+    assert assets == expected
 
 
 def test_rust_unit_tests_pass():

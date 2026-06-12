@@ -46,7 +46,9 @@
                   label="Draw"
                   :loading="creatingInvoice && activeSpread === spread.id"
                   @click="createInvoice(spread.id)"
-                ></q-btn>
+                >
+                  <q-tooltip>Start this tarot draw</q-tooltip>
+                </q-btn>
               </q-card-actions>
             </q-card>
           </div>
@@ -64,34 +66,117 @@
         <q-btn
           flat
           color="grey-4"
-          icon="content_copy"
-          @click="copyShare"
-        ></q-btn>
-        <q-btn
-          flat
-          color="grey-4"
-          icon="ios_share"
-          @click="shareReading"
-        ></q-btn>
-        <q-btn flat color="grey-4" icon="image" @click="downloadPng"></q-btn>
+          icon="refresh"
+          label="Read again"
+          :href="newReadingUrl"
+        >
+          <q-tooltip>Start a new reading</q-tooltip>
+        </q-btn>
+        <q-btn flat color="grey-4" icon="content_copy" @click="copyShare">
+          <q-tooltip>Copy share link</q-tooltip>
+        </q-btn>
+        <q-btn flat color="grey-4" icon="ios_share" @click="shareReading">
+          <q-tooltip>Share reading</q-tooltip>
+        </q-btn>
+        <q-btn flat color="grey-4" icon="image" @click="downloadPng">
+          <q-tooltip>Download image</q-tooltip>
+        </q-btn>
       </q-card-section>
       <q-separator></q-separator>
       <q-card-section>
         <div v-if="reading" ref="shareCard" class="boltar-share-card">
           <div class="text-h5 q-mb-md" v-text="readingTitle"></div>
-          <div class="boltar-card-grid">
+          <div class="row q-col-gutter-md justify-center">
             <div
               v-for="(card, index) in readingCards"
               :key="`${card.index}-${index}`"
-              class="boltar-tarot-card"
+              class="col-12 col-sm-6 col-md-4 row justify-center"
             >
-              <div>
-                <div class="boltar-card-position" v-text="card.position"></div>
-                <div class="boltar-card-mark" v-text="cardMark(card)"></div>
-                <div class="boltar-card-name" v-text="cardName(card)"></div>
+              <div
+                class="boltar-tarot-card q-pa-md column items-center justify-between"
+              >
+                <div class="column items-center full-width">
+                  <div
+                    class="boltar-card-position"
+                    v-text="card.position"
+                  ></div>
+                  <q-img
+                    class="boltar-card-image q-mt-sm q-mb-md"
+                    :class="{'boltar-card-image--reversed': card.reversed}"
+                    :src="cardImage(card)"
+                    :alt="cardName(card)"
+                    ratio="0.569"
+                  >
+                    <template v-slot:error>
+                      <div
+                        class="boltar-card-mark"
+                        v-text="cardMark(card)"
+                      ></div>
+                    </template>
+                  </q-img>
+                  <div class="boltar-card-name" v-text="cardName(card)"></div>
+                </div>
+                <div
+                  class="boltar-card-meaning q-mt-sm"
+                  v-text="cardMeaning(card)"
+                ></div>
               </div>
-              <div class="boltar-card-meaning" v-text="cardMeaning(card)"></div>
             </div>
+          </div>
+          <div class="boltar-reading q-mt-lg">
+            <div class="row items-center q-mb-sm">
+              <div class="text-subtitle1">Interpretation</div>
+              <q-space></q-space>
+              <q-badge outline color="primary" v-text="aiBadge"></q-badge>
+            </div>
+            <div
+              v-if="aiStatus === 'loading'"
+              class="row items-center q-gutter-sm text-grey-5"
+            >
+              <q-spinner-dots color="primary" size="2em"></q-spinner-dots>
+              <span v-text="aiLoadingText"></span>
+            </div>
+            <div v-else-if="aiReading" class="boltar-ai-reading text-body1">
+              <p
+                v-for="(paragraph, index) in aiParagraphs"
+                :key="`ai-${index}`"
+                class="q-mb-sm"
+                v-text="paragraph"
+              ></p>
+              <div class="text-caption text-grey-5 q-mt-md">
+                For entertainment only.
+              </div>
+            </div>
+            <q-list
+              v-else-if="showDeterministicReading"
+              separator
+              class="q-mt-sm"
+            >
+              <q-item
+                v-for="item in deterministicReadings"
+                :key="`${item.position}-${item.card}`"
+                class="q-px-none"
+              >
+                <q-item-section>
+                  <q-item-label
+                    class="text-primary text-caption text-uppercase"
+                    v-text="item.position"
+                  ></q-item-label>
+                  <q-item-label
+                    class="text-weight-bold text-grey-1"
+                    v-text="item.card"
+                  ></q-item-label>
+                  <q-item-label
+                    caption
+                    class="text-grey-4"
+                    v-text="item.meaning"
+                  ></q-item-label>
+                </q-item-section>
+              </q-item>
+              <div class="text-caption text-grey-5 q-mt-sm">
+                For entertainment only.
+              </div>
+            </q-list>
           </div>
         </div>
         <div v-else class="text-grey-5">Reading not found.</div>
@@ -130,5 +215,6 @@
 <script>
   window.BOLTAR_PAGE_KEY = {{ key | tojson | safe }}
 </script>
+<script src="{{ static_url_for('boltar/static', path='js/deck.js') }}"></script>
 <script src="{{ static_url_for('boltar/static', path='js/public.js') }}"></script>
 {% endblock %}

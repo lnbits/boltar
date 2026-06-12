@@ -13,7 +13,8 @@ window.app = Vue.createApp({
         price_one: 21,
         price_three: 63,
         price_celtic: 210,
-        reversed_enabled: true
+        reversed_enabled: true,
+        ai_enabled: true
       },
       readingColumns: [
         {name: 'id', label: 'Seed', field: 'payment_hash', align: 'left'},
@@ -86,7 +87,8 @@ window.app = Vue.createApp({
           price_one: Number(loaded.price_one || 21),
           price_three: Number(loaded.price_three || 63),
           price_celtic: Number(loaded.price_celtic || 210),
-          reversed_enabled: loaded.reversed_enabled !== false
+          reversed_enabled: loaded.reversed_enabled !== false,
+          ai_enabled: loaded.ai_enabled !== false
         }
       } else if (this.walletOptions.length) {
         this.settings.wallet_id = this.walletOptions[0].value
@@ -112,13 +114,15 @@ window.app = Vue.createApp({
           price_one: Number(this.settings.price_one),
           price_three: Number(this.settings.price_three),
           price_celtic: Number(this.settings.price_celtic),
-          reversed_enabled: Boolean(this.settings.reversed_enabled)
+          reversed_enabled: Boolean(this.settings.reversed_enabled),
+          ai_enabled: Boolean(this.settings.ai_enabled)
         }
         const publicSettings = {
           price_one: normalized.price_one,
           price_three: normalized.price_three,
           price_celtic: normalized.price_celtic,
-          reversed_enabled: normalized.reversed_enabled
+          reversed_enabled: normalized.reversed_enabled,
+          ai_enabled: normalized.ai_enabled
         }
         await Promise.all([
           this.kvSet('settings', JSON.stringify(normalized)),
@@ -127,6 +131,7 @@ window.app = Vue.createApp({
           this.kvSet('price_three', String(normalized.price_three)),
           this.kvSet('price_celtic', String(normalized.price_celtic)),
           this.kvSet('reversed_enabled', String(normalized.reversed_enabled)),
+          this.kvSet('ai_enabled', String(normalized.ai_enabled)),
           this.secretSet('wallet_inkey', wallet.inkey)
         ])
         this.settings = normalized
